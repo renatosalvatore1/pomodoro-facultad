@@ -36,12 +36,22 @@ App aparte (se instala en el iPhone como otra app) para registrar ingresos, gast
 - Las respuestas se guardan 20 segundos en la caché de Vercel para no cargar la fuente.
 - Para usar otra instancia de api-trenes, definí la variable `TRENES_API_URL`.
 
+## Vaquita (/vaquita)
+
+App para dividir gastos con amigos. No usa mail ni contraseña: cada dispositivo guarda un token, y la gente entra con links.
+
+- La primera cuenta (la tuya) se crea en `/vaquita` con la clave `POMODORO_KEY`; esa cuenta puede generar links de recuperación para otros.
+- Links: de grupo (`/vaquita/i/CODIGO`, varios usos, 7 días), de amistad (gastos sin grupo, 7 días) y para otro dispositivo (un uso, 24 horas).
+- Datos en Postgres (Neon) con `DATABASE_URL`; fotos de tickets en el Blob privado (`vaquita/tickets/`); avisos con Web Push (las claves VAPID se generan solas y quedan en la base).
+- `vercel.json` corre `/api/vaquita?cron=lunes` los lunes a las 9 (hora argentina) para el recordatorio de deudas.
+
 ## Configuración en Vercel
 
 1. Un Blob store **privado** conectado a este proyecto (pestaña Storage).
 2. La variable de entorno `POMODORO_KEY` con una clave larga. La app la pide la primera vez en cada dispositivo.
+3. Para Vaquita: una base Neon (Storage → Create Database → Neon, plan gratis) conectada al proyecto. Crea `DATABASE_URL` sola.
 
-Después de cambiar cualquiera de las dos cosas hay que volver a desplegar (Deployments → Redeploy).
+Después de cambiar cualquiera de estas cosas hay que volver a desplegar (Deployments → Redeploy).
 
 ## Uso del plan gratis
 

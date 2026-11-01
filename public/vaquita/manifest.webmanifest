@@ -1,0 +1,17 @@
+{
+  "name": "Vaquita",
+  "short_name": "Vaquita",
+  "description": "Dividí gastos con tus amigos sin hacer cuentas.",
+  "id": "/vaquita",
+  "start_url": "/vaquita",
+  "scope": "/vaquita",
+  "display": "standalone",
+  "background_color": "#F6F6F3",
+  "theme_color": "#F6F6F3",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "/vaquita/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/vaquita/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/vaquita/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
