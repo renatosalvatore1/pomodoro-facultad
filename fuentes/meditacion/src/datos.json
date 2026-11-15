@@ -1,0 +1,620 @@
+{
+ "sesiones": [
+  {
+   "id": "es-escaneo-corto",
+   "titulo": "Escaneo corporal corto",
+   "idioma": "es",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/es/es-escaneo-corto.mp3",
+   "seg": 196.5,
+   "bytes": 4733267,
+   "autor": "Eric López, Ph.D. (traducción y voz en español)",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "es-basica",
+   "titulo": "Meditación básica",
+   "idioma": "es",
+   "tipo": "guiada",
+   "focos": [
+    "respiracion"
+   ],
+   "archivo": "audios/guiadas/es/es-basica.mp3",
+   "seg": 292.8,
+   "bytes": 9373906,
+   "autor": "Eric López, Ph.D. (traducción y voz en español)",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "es-respiracion-cuerpo-sonidos",
+   "titulo": "Respiración, cuerpo y sonidos",
+   "idioma": "es",
+   "tipo": "guiada",
+   "focos": [
+    "respiracion",
+    "cuerpo",
+    "entorno"
+   ],
+   "archivo": "audios/guiadas/es/es-respiracion-cuerpo-sonidos.mp3",
+   "seg": 690.1,
+   "bytes": 16578707,
+   "autor": "Eric López, Ph.D. (traducción y voz en español)",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "es-completa",
+   "titulo": "Meditación completa",
+   "idioma": "es",
+   "tipo": "guiada",
+   "focos": [
+    "respiracion",
+    "cuerpo",
+    "entorno",
+    "mente"
+   ],
+   "archivo": "audios/guiadas/es/es-completa.mp3",
+   "seg": 866.1,
+   "bytes": 5196703,
+   "autor": "Eric López, Ph.D. (traducción y voz en español)",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "es-dificultades",
+   "titulo": "Trabajar con las dificultades",
+   "idioma": "es",
+   "tipo": "guiada",
+   "focos": [
+    "dificultades",
+    "mente"
+   ],
+   "archivo": "audios/guiadas/es/es-dificultades.mp3",
+   "seg": 578.6,
+   "bytes": 13905405,
+   "autor": "Eric López, Ph.D. (traducción y voz en español)",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-short-body-scan",
+   "titulo": "Short Body Scan",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/en/en-short-body-scan.mp3",
+   "seg": 164.9,
+   "bytes": 3300874,
+   "autor": "Diana Winston",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-body-and-sound",
+   "titulo": "Body and Sound Meditation",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo",
+    "entorno"
+   ],
+   "archivo": "audios/guiadas/en/en-body-and-sound.mp3",
+   "seg": 186.4,
+   "bytes": 2667648,
+   "autor": "Diana Winston",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-breath-sound-body",
+   "titulo": "Breath, Sound, Body Meditation",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "respiracion",
+    "cuerpo",
+    "entorno"
+   ],
+   "archivo": "audios/guiadas/en/en-breath-sound-body.mp3",
+   "seg": 720.1,
+   "bytes": 7696517,
+   "autor": "Diana Winston",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-complete",
+   "titulo": "Complete Meditation Instructions",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "respiracion",
+    "cuerpo",
+    "entorno",
+    "mente"
+   ],
+   "archivo": "audios/guiadas/en/en-complete.mp3",
+   "seg": 1141.0,
+   "bytes": 12532664,
+   "autor": "Diana Winston",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-difficulties",
+   "titulo": "Meditation for Working with Difficulties",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "dificultades",
+    "mente"
+   ],
+   "archivo": "audios/guiadas/en/en-difficulties.mp3",
+   "seg": 415.0,
+   "bytes": 5052515,
+   "autor": "Diana Winston",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-body-scan-sleep",
+   "titulo": "Body Scan for Sleep",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo",
+    "dormir"
+   ],
+   "archivo": "audios/guiadas/en/en-body-scan-sleep.mp3",
+   "seg": 830.0,
+   "bytes": 16383616,
+   "autor": "Diana Winston",
+   "fuente": "UCLA Mindful (Mindful Awareness Research Center)",
+   "licencia": "CC BY-NC-ND 4.0"
+  },
+  {
+   "id": "en-body-scan-4",
+   "titulo": "Four minute body scan",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/en/en-body-scan-4.mp3",
+   "seg": 241.4,
+   "bytes": 1078903,
+   "autor": "Melbourne Mindfulness Centre & Still Mind",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "en-body-scan-15",
+   "titulo": "Fifteen minute body scan",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/en/en-body-scan-15.mp3",
+   "seg": 876.2,
+   "bytes": 14019629,
+   "autor": "Vidyamala Burch, Breathworks",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "en-body-scan-23",
+   "titulo": "Twenty minute body scan",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/en/en-body-scan-23.mp3",
+   "seg": 1392.4,
+   "bytes": 9448238,
+   "autor": "UC San Diego Center for Mindfulness",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "en-body-scan-47",
+   "titulo": "Forty-five minute body scan",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/en/en-body-scan-47.mp3",
+   "seg": 2854.2,
+   "bytes": 20763076,
+   "autor": "UC San Diego Center for Mindfulness",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "en-sounds-3",
+   "titulo": "Three minute mindfulness of sounds",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "entorno"
+   ],
+   "archivo": "audios/guiadas/en/en-sounds-3.mp3",
+   "seg": 182.3,
+   "bytes": 1505569,
+   "autor": "Peter Morgan",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "en-breathing-space-3",
+   "titulo": "Three Step Breathing Space",
+   "idioma": "en",
+   "tipo": "guiada",
+   "focos": [
+    "mente",
+    "respiracion",
+    "cuerpo"
+   ],
+   "archivo": "audios/guiadas/en/en-breathing-space-3.mp3",
+   "seg": 214.1,
+   "bytes": 975608,
+   "autor": "Peter Morgan",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "campanas-5",
+   "titulo": "Silencio de 5 minutos",
+   "idioma": null,
+   "tipo": "campanas",
+   "focos": [
+    "silencio"
+   ],
+   "archivo": "audios/campanas/campanas-5.mp3",
+   "seg": 332.1,
+   "bytes": 1381564,
+   "autor": "The Free Mindfulness Project",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "campanas-10",
+   "titulo": "Silencio de 10 minutos",
+   "idioma": null,
+   "tipo": "campanas",
+   "focos": [
+    "silencio"
+   ],
+   "archivo": "audios/campanas/campanas-10.mp3",
+   "seg": 632.1,
+   "bytes": 2576057,
+   "autor": "The Free Mindfulness Project",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "campanas-20",
+   "titulo": "Silencio de 20 minutos",
+   "idioma": null,
+   "tipo": "campanas",
+   "focos": [
+    "silencio"
+   ],
+   "archivo": "audios/campanas/campanas-20.mp3",
+   "seg": 1229.7,
+   "bytes": 1315827,
+   "autor": "The Free Mindfulness Project",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "campanas-20-int5",
+   "titulo": "Silencio de 20 minutos, campana cada 5",
+   "idioma": null,
+   "tipo": "campanas",
+   "focos": [
+    "silencio"
+   ],
+   "archivo": "audios/campanas/campanas-20-int5.mp3",
+   "seg": 1229.6,
+   "bytes": 4974312,
+   "autor": "The Free Mindfulness Project",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "campanas-30-int5",
+   "titulo": "Silencio de 30 minutos, campana cada 5",
+   "idioma": null,
+   "tipo": "campanas",
+   "focos": [
+    "silencio"
+   ],
+   "archivo": "audios/campanas/campanas-30-int5.mp3",
+   "seg": 1828.2,
+   "bytes": 12251518,
+   "autor": "The Free Mindfulness Project",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  },
+  {
+   "id": "campanas-45-int5",
+   "titulo": "Silencio de 45 minutos, campana cada 5",
+   "idioma": null,
+   "tipo": "campanas",
+   "focos": [
+    "silencio"
+   ],
+   "archivo": "audios/campanas/campanas-45-int5.mp3",
+   "seg": 2735.2,
+   "bytes": 11068859,
+   "autor": "The Free Mindfulness Project",
+   "fuente": "The Free Mindfulness Project",
+   "licencia": "CC BY-NC-SA 3.0"
+  }
+ ],
+ "semanas": [
+  {
+   "n": 1,
+   "titulo": "Cuerpo y entorno",
+   "objetivo": "Instalar el hábito con una sola práctica fija."
+  },
+  {
+   "n": 2,
+   "titulo": "Más cuerpo",
+   "objetivo": "Alternar con un escaneo corporal más largo."
+  },
+  {
+   "n": 3,
+   "titulo": "Pensamientos y emociones",
+   "objetivo": "Sumar la observación de la mente."
+  },
+  {
+   "n": 4,
+   "titulo": "Hacia el silencio",
+   "objetivo": "Depender menos de la voz: guía breve + práctica libre."
+  }
+ ],
+ "dias": [
+  {
+   "dia": 1,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 2,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 3,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 4,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 5,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 6,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 7,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 8,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 9,
+   "sesiones": [
+    "en-body-scan-15"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 10,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 11,
+   "sesiones": [
+    "en-body-scan-15"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 12,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 13,
+   "sesiones": [
+    "en-body-scan-15"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 14,
+   "sesiones": [
+    "es-respiracion-cuerpo-sonidos"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 15,
+   "sesiones": [
+    "en-body-scan-15"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 16,
+   "sesiones": [
+    "es-completa"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 17,
+   "sesiones": [
+    "es-completa"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 18,
+   "sesiones": [
+    "en-body-scan-15"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 19,
+   "sesiones": [
+    "es-completa"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 20,
+   "sesiones": [
+    "es-completa"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 21,
+   "sesiones": [
+    "en-body-scan-15"
+   ],
+   "nota": ""
+  },
+  {
+   "dia": 22,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  },
+  {
+   "dia": 23,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  },
+  {
+   "dia": 24,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  },
+  {
+   "dia": 25,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  },
+  {
+   "dia": 26,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  },
+  {
+   "dia": 27,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  },
+  {
+   "dia": 28,
+   "sesiones": [
+    "es-escaneo-corto",
+    {
+     "tipo": "libre",
+     "minutos": 10,
+     "intervalo_campana_min": 5
+    }
+   ],
+   "nota": "Guía corta y después silencio con campana."
+  }
+ ]
+}

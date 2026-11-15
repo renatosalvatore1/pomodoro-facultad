@@ -1,0 +1,17 @@
+{
+  "name": "Meditación",
+  "short_name": "Meditación",
+  "description": "Meditación guiada, laica y con base científica.",
+  "id": "/meditacion",
+  "start_url": "/meditacion",
+  "scope": "/meditacion",
+  "display": "standalone",
+  "background_color": "#0C0B0A",
+  "theme_color": "#0C0B0A",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "/meditacion/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/meditacion/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/meditacion/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
