@@ -858,7 +858,7 @@ function(a,b,c){if(!Vd(b))throw Error(n(200));return Wd(null,a,b,!1,c)};Q.unmoun
         fail(e);
       }
     }
-    function schedule(ms = 6e3) {
+    function schedule(ms = 2e4) {
       if (stopped) return;
       clearTimeout(timer);
       timer = setTimeout(() => push(), ms);

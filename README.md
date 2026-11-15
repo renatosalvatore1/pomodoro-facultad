@@ -24,7 +24,7 @@ En la pestaña Timer se elige un sonido de fondo (arroyo, ruido rosa o ruido bla
 App aparte (se instala en el iPhone como otra app) para registrar ingresos, gastos, cuotas y gastos o ingresos fijos de todos los meses. La pantalla principal muestra cuánto queda para gastar en el mes y un gráfico día por día de cuánto podés gastar y cuánto gastaste: lo que queda se reparte entre los días que faltan, y si un día te pasás, los siguientes quedan en negativo hasta compensarlo. También muestra lo ya comprometido en cuotas para los próximos meses y avisa de gastos chicos que suman mucho.
 
 - Los datos viven en `finanzas/datos.json` del mismo Blob privado, a través de `api/finanzas.js`, con la misma clave (`POMODORO_KEY`).
-- Cada dispositivo guarda una copia local y sube los cambios a los pocos segundos; si dos dispositivos guardan a la vez, se unen (lo borrado no vuelve).
+- Cada dispositivo guarda una copia local y sube los cambios a los 20 segundos (o al salir de la app); si dos dispositivos guardan a la vez, se unen (lo borrado no vuelve).
 - Se puede descargar todo como planilla CSV.
 
 ## Widget del tren (iPhone)
@@ -43,16 +43,26 @@ App para dividir gastos con amigos. No usa mail ni contraseña: cada dispositivo
 - La primera cuenta (la tuya) se crea en `/vaquita` con la clave `POMODORO_KEY`; esa cuenta puede generar links de recuperación para otros.
 - Links: de grupo (`/vaquita/i/CODIGO`, varios usos, 7 días), de amistad (gastos sin grupo, 7 días) y para otro dispositivo (un uso, 24 horas).
 - Datos en Postgres (Neon) con `DATABASE_URL`; fotos de tickets en el Blob privado (`vaquita/tickets/`); avisos con Web Push (las claves VAPID se generan solas y quedan en la base).
-- `vercel.json` corre `/api/vaquita?cron=lunes` los lunes a las 9 (hora argentina) para el recordatorio de deudas.
+- `vercel.json` corre `/api/vaquita?cron=lunes` los lunes a las 9 (hora argentina) para el recordatorio de deudas. Corre como mucho una vez por día y solo los lunes, aunque alguien llame a esa URL a mano.
+- La app consulta cambios cada 30 segundos mientras está abierta (y al volver a ella); si no hay nada nuevo, el servidor contesta con una sola consulta a la base y sin bajar datos.
+- Las fotos de tickets solo pueden ser archivos `vaquita/tickets/…jpg` subidos por la app; el navegador las guarda y no las vuelve a pedir.
 
 ## Configuración en Vercel
 
 1. Un Blob store **privado** conectado a este proyecto (pestaña Storage).
 2. La variable de entorno `POMODORO_KEY` con una clave larga. La app la pide la primera vez en cada dispositivo.
 3. Para Vaquita: una base Neon (Storage → Create Database → Neon, plan gratis) conectada al proyecto. Crea `DATABASE_URL` sola.
+4. Recomendado: la variable `CRON_SECRET` con otra clave larga al azar. Vercel la manda sola al correr el recordatorio de los lunes y así nadie más puede dispararlo.
 
 Después de cambiar cualquiera de estas cosas hay que volver a desplegar (Deployments → Redeploy).
 
 ## Uso del plan gratis
 
-El plan Hobby incluye 2.000 escrituras por mes en Blob. La app agrupa los cambios (como mucho una escritura por minuto, y más espaciadas si el mes viene cargado) y muestra el contador en Ajustes → Datos.
+El plan Hobby incluye 2.000 escrituras por mes en Blob, compartidas entre el Pomodoro y Finanzas. El Pomodoro agrupa los cambios (como mucho una escritura por minuto, y más espaciadas si el mes viene cargado) y muestra el contador en Ajustes → Datos. Finanzas sube los cambios 20 segundos después del último (o enseguida al cerrar o salir de la app).
+
+Los audios de Meditación se sirven con caché de 30 días para no volver a descargarlos.
+
+## Seguridad
+
+- Las APIs del Pomodoro y Finanzas piden la clave `POMODORO_KEY` en cada llamada (usá una clave larga y al azar, de 30 caracteres o más).
+- Todas las páginas se mandan con encabezados que impiden meterlas dentro de otra página (contra clics engañosos) y que el navegador adivine tipos de archivo.

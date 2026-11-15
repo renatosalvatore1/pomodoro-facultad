@@ -73,9 +73,12 @@ function App() {
     }
   }, []);
 
-  // Estado: al abrir, cada 20 s y al volver a la app (con ETag para no bajar todo de nuevo)
-  const refrescar = useCallback(async () => {
-    if (!tokenRef.current) return;
+  // Estado: al abrir, cada 30 s y al volver a la app (con ETag para no bajar todo de nuevo).
+  // Al volver llegan juntos "focus" y "visibilitychange": se ignora un pedido si hubo otro hace menos de 3 s.
+  const ultimoRef = useRef(0);
+  const refrescar = useCallback(async (forzar) => {
+    if (!tokenRef.current || (!forzar && Date.now() - ultimoRef.current < 3000)) return;
+    ultimoRef.current = Date.now();
     try {
       const r = await fetch("/api/vaquita", { headers: { "x-vaq-token": tokenRef.current, ...(etag.current ? { "If-None-Match": etag.current } : {}) }, cache: "no-store" });
       if (r.status === 304) return;
@@ -87,8 +90,8 @@ function App() {
   }, []);
   useEffect(() => {
     if (!token) return undefined;
-    refrescar();
-    const id = setInterval(() => { if (document.visibilityState === "visible") refrescar(); }, 20000);
+    refrescar(true);
+    const id = setInterval(() => { if (document.visibilityState === "visible") refrescar(); }, 30000);
     const vis = () => { if (document.visibilityState === "visible") refrescar(); };
     document.addEventListener("visibilitychange", vis); window.addEventListener("focus", vis);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", vis); window.removeEventListener("focus", vis); };
