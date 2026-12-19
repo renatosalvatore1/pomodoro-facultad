@@ -265,11 +265,11 @@ function GrupoGastos({ g, r }) {
             const last = i === d.l.length - 1;
             if (it.k === "p") {
               const p = it.x, txt = p.a === m.yo ? `${m.nombreReal(p.de)} te pagó` : p.de === m.yo ? `Le pagaste a ${m.nombreReal(p.a)}` : `${m.nombreReal(p.de)} le pagó a ${m.nombreReal(p.a)}`;
-              return <Row key={p.id} ic={<Tile d={I.cash} />} title={txt} sub={cap(p.metodo)} val={plata(p.monto, g.moneda)} kind="muted" last={last} op={0.85} />;
+              return <Row key={p.id} ic={<Tile d={I.cash} />} title={txt} sub={cap(p.metodo) + (p.original ? ` · ${plata(p.original.monto, p.original.moneda)}` : "")} val={plata(p.monto, g.moneda)} kind="muted" last={last} op={0.85} />;
             }
             const x = it.x, pt = parteTxt(V.miParte(x, m.yo), g.moneda);
             const quien = x.pagos.length > 1 ? `Pagaron ${lista(x.pagos.map((p) => m.nombreReal(p.userId)))}` : x.pagos[0].userId === m.yo ? "Pagaste vos" : `Pagó ${m.nombreReal(x.pagos[0].userId)}`;
-            return <Row key={x.id} data={x.id} ic={<Tile d={CAT_ICON[x.categoria] || I.ticket} />} title={x.descripcion} sub={`${quien} · ${plata(x.monto, g.moneda)}`} top={pt.top} val={pt.val} kind={pt.kind} last={last} onClick={() => go(`x/${x.id}`)} />;
+            return <Row key={x.id} data={x.id} ic={<Tile d={CAT_ICON[x.categoria] || I.ticket} />} title={x.descripcion} sub={`${quien} · ${x.original ? plata(x.original.monto, x.original.moneda) : plata(x.monto, g.moneda)}`} top={pt.top} val={pt.val} kind={pt.kind} last={last} onClick={() => go(`x/${x.id}`)} />;
           })}
         </Section>
       ))}
@@ -378,9 +378,9 @@ export function GrupoAjustes({ gid }) {
         <Sheet onClose={() => setMoneda(false)} label="Moneda">
           <SheetTitle>Moneda del grupo</SheetTitle>
           <div role="radiogroup" aria-label="Moneda">
-            {[["ARS", "Pesos argentinos"], ["USD", "Dólares"], ["EUR", "Euros"]].map(([c, l], i) => (
+            {[["ARS", "Pesos argentinos"], ["BRL", "Reales"], ["USD", "Dólares"], ["EUR", "Euros"]].map(([c, l], i) => (
               <button key={c} type="button" role="radio" aria-checked={g.moneda === c} onClick={() => { edit({ moneda: c }); setMoneda(false); }}
-                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 56, border: 0, borderBottom: i < 2 ? `1px solid ${T.line}` : 0, background: "transparent", color: T.ink, font: "inherit", fontSize: 16, fontWeight: g.moneda === c ? 700 : 500, textAlign: "left", cursor: "pointer" }}>
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 56, border: 0, borderBottom: i < 3 ? `1px solid ${T.line}` : 0, background: "transparent", color: T.ink, font: "inherit", fontSize: 16, fontWeight: g.moneda === c ? 700 : 500, textAlign: "left", cursor: "pointer" }}>
                 <span style={{ width: 48, fontWeight: 700 }}>{c}</span><span style={{ flex: 1 }}>{l}</span>
                 <span aria-hidden="true" style={{ width: 24, height: 24, boxSizing: "border-box", borderRadius: "50%", border: g.moneda === c ? `7px solid ${T.acc.btn}` : `2px solid ${T.faint}`, background: g.moneda === c ? T.sheet : "transparent" }} />
               </button>
@@ -449,7 +449,8 @@ export function Gasto({ xid }) {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
         <Tile d={CAT_ICON[x.categoria] || I.ticket} size={52} r={16} icon={24} bg={T.surf} />
         <h1 style={{ margin: "4px 0 0", fontFamily: DISP, fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.05 }}>{x.descripcion}</h1>
-        <span id="gasto-monto" style={{ fontFamily: DISP, fontSize: 44, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1 }}>{plata(x.monto, mon)}</span>
+        <span id="gasto-monto" style={{ fontFamily: DISP, fontSize: 44, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1 }}>{x.original ? plata(x.original.monto, x.original.moneda) : plata(x.monto, mon)}</span>
+        {x.original && <span id="gasto-conversion" style={{ fontSize: 14.5, fontWeight: 600, color: T.ink2 }}>Son {plata(x.monto, mon)} · {V.cotTxt(x.original.moneda, x.original.cotizacion, mon)}</span>}
         <span style={{ fontSize: 13.5, color: T.muted }}>{g.par ? `Con ${backLbl}` : g.nombre} · {diaLargo(x.fecha)} · {agrego}</span>
       </div>
       <div id="tu-parte" style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 20, background: mia > 0 ? T.pos.bg : mia < 0 ? T.neg.bg : T.surf }}>
@@ -589,9 +590,9 @@ export function Cuenta() {
         <Sheet onClose={() => setEdit(null)} label="Moneda">
           <SheetTitle>Moneda de los grupos nuevos</SheetTitle>
           <div role="radiogroup" aria-label="Moneda">
-            {[["ARS", "Pesos argentinos"], ["USD", "Dólares"], ["EUR", "Euros"]].map(([c, l], i) => (
+            {[["ARS", "Pesos argentinos"], ["BRL", "Reales"], ["USD", "Dólares"], ["EUR", "Euros"]].map(([c, l], i) => (
               <button key={c} type="button" role="radio" aria-checked={moneda === c} onClick={() => setMoneda(c)}
-                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 56, border: 0, borderBottom: i < 2 ? `1px solid ${T.line}` : 0, background: "transparent", color: T.ink, font: "inherit", fontSize: 16, fontWeight: moneda === c ? 700 : 500, textAlign: "left", cursor: "pointer" }}>
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 56, border: 0, borderBottom: i < 3 ? `1px solid ${T.line}` : 0, background: "transparent", color: T.ink, font: "inherit", fontSize: 16, fontWeight: moneda === c ? 700 : 500, textAlign: "left", cursor: "pointer" }}>
                 <span style={{ width: 48, fontWeight: 700 }}>{c}</span><span style={{ flex: 1 }}>{l}</span>
                 <span aria-hidden="true" style={{ width: 24, height: 24, boxSizing: "border-box", borderRadius: "50%", border: moneda === c ? `7px solid ${T.acc.btn}` : `2px solid ${T.faint}`, background: moneda === c ? T.sheet : "transparent" }} />
               </button>

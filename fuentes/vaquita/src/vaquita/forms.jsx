@@ -303,6 +303,66 @@ export function Invitar({ gid, tipo, code: codeDado, para, nuevo }) {
   );
 }
 
+/* ---- Moneda de carga: pagar en reales o dólares aunque el grupo esté en pesos ---- */
+// "220" · "1.200" (miles) · "1,08" · "1.08" → número
+export function leerCot(t) {
+  let x = String(t || "").trim().replace(/\s/g, "");
+  if (!x) return 0;
+  if (x.includes(",")) x = x.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, "");
+  const v = parseFloat(x);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+const claveCot = (de, a) => `vaquita-cot-${de}-${a}`;
+const cotGuardada = (de, a) => { try { return localStorage.getItem(claveCot(de, a)) || ""; } catch (e) { return ""; } };
+const guardarCot = (de, a, v) => { try { localStorage.setItem(claveCot(de, a), v); } catch (e) { /* noop */ } };
+const cotDe = (v) => String(Math.round(v * 10000) / 10000).replace(".", ",");
+// Símbolo grande tocable + hoja para elegir moneda
+function SimboloMoneda({ moneda, base, onElegir, gris }) {
+  const { T } = useApp();
+  const [hoja, setHoja] = useState(false);
+  const ops = [base, ...V.MONEDAS.filter((c) => c !== base)];
+  return (
+    <>
+      <button type="button" id="moneda-carga" aria-label={`Moneda: ${V.NOMBRE_MONEDA[moneda]}. Cambiar`} onClick={() => setHoja(true)}
+        style={{ display: "inline-flex", alignItems: "baseline", gap: 2, padding: 0, border: 0, background: "transparent", color: gris ? T.faint : T.ink, fontFamily: DISP, fontSize: 52, fontWeight: 800, letterSpacing: "-0.04em", cursor: "pointer" }}>
+        {V.simbolo(moneda)}<Ico d={I.down} size={18} sw={2.6} color={T.muted} style={{ alignSelf: "center", marginRight: 6 }} />
+      </button>
+      {hoja && (
+        <Sheet onClose={() => setHoja(false)} label="Moneda">
+          <SheetTitle>¿En qué moneda?</SheetTitle>
+          <div role="radiogroup" aria-label="Moneda">
+            {ops.map((c, i) => (
+              <button key={c} type="button" role="radio" aria-checked={moneda === c} data-moneda={c} onClick={() => { onElegir(c); setHoja(false); }}
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 56, border: 0, borderBottom: i < ops.length - 1 ? `1px solid ${T.line}` : 0, background: "transparent", color: T.ink, font: "inherit", fontSize: 16, fontWeight: moneda === c ? 700 : 500, textAlign: "left", cursor: "pointer" }}>
+                <span style={{ width: 48, fontWeight: 700 }}>{V.simbolo(c)}</span><span style={{ flex: 1 }}>{V.NOMBRE_MONEDA[c]}{c === base ? " · la del grupo" : ""}</span>
+                <span aria-hidden="true" style={{ width: 24, height: 24, boxSizing: "border-box", borderRadius: "50%", border: moneda === c ? `7px solid ${T.acc.btn}` : `2px solid ${T.faint}`, background: moneda === c ? T.sheet : "transparent" }} />
+              </button>
+            ))}
+          </div>
+          <Note>Si elegís otra moneda, ponés la cotización y los saldos se siguen viendo en {V.NOMBRE_MONEDA[base].toLowerCase()}.</Note>
+        </Sheet>
+      )}
+    </>
+  );
+}
+// Fila de cotización: "1 R$ = $ [220]" y cuánto da en la moneda del grupo
+function FilaCot({ moneda, base, valor, onChange, monto }) {
+  const { T } = useApp();
+  const cot = leerCot(valor);
+  return (
+    <div id="fila-cot" style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 14px", borderRadius: 16, background: T.surf }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <label htmlFor="cot" style={{ flex: 1, fontSize: 14.5, color: T.ink2 }}>Cotización</label>
+        <span style={{ fontSize: 15, fontWeight: 600 }}>1 {V.simbolo(moneda)} = {V.simbolo(base)}</span>
+        <input id="cot" value={valor} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="decimal" placeholder="0" autoComplete="off" maxLength={12}
+          style={{ width: 96, height: 40, boxSizing: "border-box", padding: "0 10px", border: 0, borderRadius: 10, background: T.surf2, color: T.ink, font: "inherit", fontSize: 16, fontWeight: 700, textAlign: "right", outline: "none" }} />
+      </div>
+      <span id="cot-total" style={{ fontSize: 13, color: cot ? T.muted : T.neg.fg }}>{!cot ? "Poné cuánto vale en " + V.NOMBRE_MONEDA[base].toLowerCase() + "." : monto > 0 ? `Son ${plata(Math.round(monto * cot), base)} para los saldos del grupo.` : "Con esa cotización se pasa a la moneda del grupo."}</span>
+    </div>
+  );
+}
+
 /* ---- 11 a 13 · Nuevo gasto / Editar gasto ---- */
 const MODO_TXT = { iguales: "En partes iguales", exactos: "Montos exactos", porcentaje: "Por porcentaje", partes: "Por partes" };
 const decimal = (s) => { const v = V.leerMonto(String(s)); return v == null ? 0 : v; };
@@ -322,13 +382,19 @@ export function NuevoGasto({ editar, gid: gidInicial, amigo }) {
   const g = donde.gid ? m.gById[donde.gid] : null;
   const miembros = g ? (prev ? [...new Set([...m.activos(g), ...prev.reparto.partes.map((p) => p.userId), ...prev.pagos.map((p) => p.userId)])] : m.activos(g)) : [m.yo, donde.amigo].filter(Boolean);
   const orden = [m.yo, ...miembros.filter((u) => u !== m.yo)];
-  const moneda = g ? g.moneda : "ARS";
-  const [montoTxt, setMontoTxt] = useState(prev ? sinPeso(prev.monto) : "");
+  const base = g ? g.moneda : "ARS";
+  const po = prev && prev.original;
+  // Moneda en la que se carga (puede no ser la del grupo) y su cotización
+  const [carga, setCarga] = useState(po ? po.moneda : base);
+  const [cotTxt, setCotTxt] = useState(po ? cotDe(po.cotizacion) : "");
+  const moneda = carga === base ? base : carga;
+  const ajena = moneda !== base;
+  const [montoTxt, setMontoTxt] = useState(po ? sinPeso(po.monto) : prev ? sinPeso(prev.monto) : "");
   const [desc, setDesc] = useState(prev ? prev.descripcion : "");
   const [fecha, setFecha] = useState(prev ? prev.fecha : hoyIso());
-  const [pagos, setPagos] = useState(prev ? prev.pagos.map((p) => ({ ...p })) : [{ userId: m.yo, monto: 0 }]);
+  const [pagos, setPagos] = useState(po ? po.pagos.map((p) => ({ ...p })) : prev ? prev.pagos.map((p) => ({ ...p })) : [{ userId: m.yo, monto: 0 }]);
   // Mientras no se toque, el reparto es "todos en partes iguales" con los integrantes actuales (si alguien se suma, entra)
-  const [repartoS, setRepartoS] = useState(prev ? { modo: prev.reparto.modo, partes: prev.reparto.partes.map((p) => ({ ...p })) } : null);
+  const [repartoS, setRepartoS] = useState(po ? { modo: po.reparto.modo, partes: po.reparto.partes.map((p) => ({ ...p })) } : prev ? { modo: prev.reparto.modo, partes: prev.reparto.partes.map((p) => ({ ...p })) } : null);
   const reparto = repartoS || { modo: "iguales", partes: orden.map((u) => ({ userId: u, valor: 1 })) };
   const setReparto = setRepartoS;
   const [ticket, setTicket] = useState(prev ? prev.ticket || null : null);
@@ -340,8 +406,19 @@ export function NuevoGasto({ editar, gid: gidInicial, amigo }) {
   const fileRef = useRef(null);
   const monto = decimal(montoTxt);
   // Al cambiar de grupo, todos los integrantes entran en partes iguales y paga "vos"
+  const elegirMoneda = (c) => {
+    if (c === carga) return;
+    setCarga(c);
+    if (c !== base) setCotTxt(cotGuardada(c, base));
+    // Lo cargado en montos (varios pagadores o montos exactos) estaba en la otra moneda
+    if (pagos.length > 1) setPagos([{ userId: pagos[0].userId, monto: 0 }]);
+    if (repartoS && repartoS.modo === "exactos") setRepartoS(null);
+  };
   const cambiarDonde = (d) => {
     setDonde(d); setHoja(null);
+    const gg = d.gid ? m.gById[d.gid] : null, nb = gg ? gg.moneda : "ARS";
+    if (carga !== nb && carga === base) setCarga(nb);
+    else if (carga !== nb) setCotTxt(cotGuardada(carga, nb));
     setReparto(null);
     setPagos([{ userId: m.yo, monto: 0 }]);
   };
@@ -357,7 +434,8 @@ export function NuevoGasto({ editar, gid: gidInicial, amigo }) {
   };
   const nombreDonde = g ? (g.par ? m.nombreReal(m.otroDe(g)) : g.nombre) : donde.amigo ? m.nombreReal(donde.amigo) : "Elegí un grupo";
   const quienPago = pagos.length > 1 ? lista(pagos.map((p) => m.nombre(p.userId))) : m.nombre(pagos[0].userId);
-  const listo = monto > 0 && desc.trim() && (g || donde.amigo) && !V.revisarGasto(gastoFinal, orden);
+  const cot = ajena ? leerCot(cotTxt) : 1;
+  const listo = monto > 0 && desc.trim() && (g || donde.amigo) && cot > 0 && !V.revisarGasto(gastoFinal, orden);
 
   const subirFoto = async (file) => {
     if (!file) return;
@@ -380,7 +458,12 @@ export function NuevoGasto({ editar, gid: gidInicial, amigo }) {
     setBusy(true);
     let groupId = donde.gid;
     if (!groupId && donde.amigo) { const r = await api("par", { userId: donde.amigo }); if (!r) { setBusy(false); return; } groupId = r.groupId; }
-    const r = await api("gasto", { id: prev ? prev.id : undefined, groupId, ...gastoFinal, ticket });
+    let envio = gastoFinal;
+    if (ajena) {
+      guardarCot(moneda, base, cotTxt);
+      envio = { ...V.convertir(gastoFinal, cot), original: { moneda, cotizacion: cot, monto: gastoFinal.monto, pagos: gastoFinal.pagos, reparto: gastoFinal.reparto } };
+    }
+    const r = await api("gasto", { id: prev ? prev.id : undefined, groupId, ...envio, ticket });
     setBusy(false);
     if (!r) return;
     const gg = m.gById[groupId];
@@ -412,12 +495,13 @@ export function NuevoGasto({ editar, gid: gidInicial, amigo }) {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: -4 }}>
         <label htmlFor="f-monto" style={{ fontSize: 13.5, fontWeight: 600, color: T.muted }}>¿Cuánto fue?</label>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", maxWidth: "100%" }}>
-          <span aria-hidden="true" style={{ fontFamily: DISP, fontSize: 52, fontWeight: 800, letterSpacing: "-0.04em", color: montoTxt ? T.ink : T.faint }}>{moneda === "USD" ? "US$" : moneda === "EUR" ? "€" : "$"}&nbsp;</span>
+          <SimboloMoneda moneda={moneda} base={base} onElegir={elegirMoneda} gris={!montoTxt} />
           <input id="f-monto" value={montoTxt} inputMode="decimal" placeholder="0" autoComplete="off" autoFocus={!prev} maxLength={14}
             onChange={(e) => setMontoTxt(e.target.value.replace(/[^\d.,]/g, ""))} onBlur={() => { if (monto > 0) setMontoTxt(sinPeso(monto)); }}
             style={{ width: `${Math.max(1, montoTxt.length || 1) * 0.62 + 0.3}em`, maxWidth: 260, border: 0, padding: 0, background: "transparent", color: T.ink, fontFamily: DISP, fontSize: 52, fontWeight: 800, letterSpacing: "-0.04em", outline: "none", textAlign: "left" }} />
         </div>
       </div>
+      {ajena && <FilaCot moneda={moneda} base={base} valor={cotTxt} onChange={setCotTxt} monto={monto} />}
       <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "0 14px 0 12px", borderRadius: 16, background: T.surf }}>
         <Tile d={CAT_ICON[V.categoria(desc)] || I.ticket} size={32} r={10} icon={15} />
         <label htmlFor="f-desc" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Descripción</label>
@@ -665,27 +749,47 @@ export function Pagar({ u, de, gid, montoSug }) {
   }, [a, g]);
   const neto = Object.values(porGrupo).reduce((s, x) => s + x, 0); // + = me debe
   const deuda = de === m.yo ? Math.max(0, -neto) : Math.max(0, neto);
-  const moneda = g ? g.moneda : "ARS";
+  const base = g ? g.moneda : "ARS";
+  const [carga, setCarga] = useState(base);
+  const [cotTxt, setCotTxt] = useState("");
+  const [tocado, setTocado] = useState(false);
+  const ajena = carga !== base;
   const [montoTxt, setMontoTxt] = useState(() => { const x = montoSug ? Number(montoSug) : deuda; return x ? sinPeso(x) : ""; });
+  const sugerido = montoSug ? Number(montoSug) : deuda;
+  // Si no tocó el monto, al cambiar de moneda o de cotización se muestra lo que debe en esa moneda
+  const elegir = (c) => {
+    setCarga(c);
+    const ct = c === base ? "" : cotGuardada(c, base); setCotTxt(ct);
+    if (!tocado) { const k = c === base ? 1 : leerCot(ct); setMontoTxt(sugerido && k ? sinPeso(Math.round(sugerido / k)) : ""); }
+  };
+  const cambiarCot = (v) => { setCotTxt(v); if (!tocado) { const k = leerCot(v); setMontoTxt(sugerido && k ? sinPeso(Math.round(sugerido / k)) : ""); } };
   const [metodo, setMetodo] = useState("transferencia");
   const [busy, setBusy] = useState(false);
   const [copiado, setCopiado] = useState(false);
   if (!a) return <><ModalHead title="Registrar pago" onLeft={() => back("amigos")} /><Note>Esa persona ya no comparte grupos con vos.</Note></>;
-  const monto = decimal(montoTxt);
+  const montoCarga = decimal(montoTxt);
+  const cot = ajena ? leerCot(cotTxt) : 1;
+  const monto = Math.round(montoCarga * cot); // en la moneda del grupo, para los saldos
+  const moneda = base;
   const donde = g ? g.nombre : Object.keys(porGrupo).length === 1 ? (m.gById[Object.keys(porGrupo)[0]].par ? "" : m.gById[Object.keys(porGrupo)[0]].nombre) : "";
   const enDonde = donde ? ` en ${donde}` : Object.keys(porGrupo).length > 1 ? " sumando todos los grupos" : "";
   const sub = !deuda ? (de === m.yo ? `No le debés nada a ${n1}${enDonde}.` : `${n1} no te debe nada${enDonde}.`)
-    : monto === deuda ? (de === m.yo ? `Es todo lo que le debés${enDonde}` : `Es todo lo que te debe${enDonde}`)
+    : ajena && !cot ? "Poné la cotización para saber cuánto descuenta."
+    : Math.abs(monto - deuda) <= (ajena ? Math.ceil(cot) : 0) ? (de === m.yo ? `Es todo lo que le debés${enDonde}` : `Es todo lo que te debe${enDonde}`)
       : monto < deuda ? `Quedan ${plata(deuda - monto, moneda)} por saldar` : `Es más de lo que ${de === m.yo ? "le debés" : "te debe"} (${plata(deuda, moneda)})`;
   const alias = para !== m.yo ? (st.usuarios[para] || {}).alias : "";
   const metodos = [["transferencia", "Transferencia", I.bank], ["efectivo", "Efectivo", I.cash], ["otro", "Otro", I.dots]];
   const registrar = async () => {
     setBusy(true);
-    const pagos = g ? [{ groupId: g.id, de, a: para, monto }] : V.repartirPago(porGrupo, de, para, monto, m.yo);
+    // En otra moneda: si da justo lo que debe (salvo redondeo), salda todo
+    const m2 = ajena && Math.abs(monto - deuda) <= Math.ceil(cot) ? deuda : monto;
+    const pagos = g ? [{ groupId: g.id, de, a: para, monto: m2 }] : V.repartirPago(porGrupo, de, para, m2, m.yo);
     const antes = Object.fromEntries(pagos.map((p) => [p.groupId, porGrupo[p.groupId] || 0]));
-    const r = await api("pagar", { pagos, metodo, fecha: hoyIso() });
+    const original = ajena ? { moneda: carga, monto: montoCarga, cotizacion: cot } : undefined;
+    if (ajena) guardarCot(carga, base, cotTxt);
+    const r = await api("pagar", { pagos, metodo, fecha: hoyIso(), original });
     setBusy(false);
-    if (r) go("pago-ok", { replace: true, estado: { lote: r.lote, u, de, monto, metodo, antes, grupos: pagos.map((p) => p.groupId), desde: gid ? `g/${gid}/saldos` : `a/${u}` } });
+    if (r) go("pago-ok", { replace: true, estado: { lote: r.lote, u, de, monto: m2, original, metodo, antes, grupos: pagos.map((p) => p.groupId), desde: gid ? `g/${gid}/saldos` : `a/${u}` } });
   };
   return (
     <>
@@ -696,12 +800,13 @@ export function Pagar({ u, de, gid, montoSug }) {
         </div>
         <p style={{ margin: 0, fontSize: 15.5, color: T.ink2 }}>{de === m.yo ? <>Vos le pagaste a <b style={{ color: T.ink }}>{n1}</b></> : <><b style={{ color: T.ink }}>{n1}</b> te pagó</>}</p>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center" }}>
-          <span aria-hidden="true" style={{ fontFamily: DISP, fontSize: 52, fontWeight: 800, letterSpacing: "-0.04em" }}>{moneda === "USD" ? "US$" : moneda === "EUR" ? "€" : "$"}&nbsp;</span>
+          <SimboloMoneda moneda={carga} base={base} onElegir={elegir} />
           <label htmlFor="p-monto" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Monto</label>
           <input id="p-monto" value={montoTxt} inputMode="decimal" placeholder="0" autoComplete="off" maxLength={14}
-            onChange={(e) => setMontoTxt(e.target.value.replace(/[^\d.,]/g, ""))} onBlur={() => { if (monto > 0) setMontoTxt(sinPeso(monto)); }}
+            onChange={(e) => { setTocado(true); setMontoTxt(e.target.value.replace(/[^\d.,]/g, "")); }} onBlur={() => { if (montoCarga > 0) setMontoTxt(sinPeso(montoCarga)); }}
             style={{ width: `${Math.max(1, montoTxt.length || 1) * 0.62 + 0.3}em`, maxWidth: 260, border: 0, padding: 0, background: "transparent", color: T.ink, fontFamily: DISP, fontSize: 52, fontWeight: 800, letterSpacing: "-0.04em", outline: "none" }} />
         </div>
+        {ajena && <div style={{ alignSelf: "stretch" }}><FilaCot moneda={carga} base={base} valor={cotTxt} onChange={cambiarCot} monto={montoCarga} /></div>}
         <p id="p-sub" style={{ margin: "-4px 0 0", fontSize: 14, color: T.muted, textAlign: "center" }}>{sub}</p>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -720,7 +825,7 @@ export function Pagar({ u, de, gid, montoSug }) {
         </div>
       )}
       <Note style={{ fontSize: 13.5 }}>{de === m.yo ? `Vaquita no mueve plata: ${metodo === "transferencia" ? "transferile desde tu banco" : "pagale como arreglaron"} y registrá el pago acá. Le avisamos a ${n1}.` : `Anotá lo que te pagó ${n1} y los saldos se actualizan para los dos. Le avisamos.`}</Note>
-      <Foot><Btn id="p-registrar" onClick={registrar} disabled={!(monto > 0) || busy}>{busy ? "Registrando…" : monto > 0 ? `Registrar pago de ${plata(monto, moneda)}` : "Registrar pago"}</Btn></Foot>
+      <Foot><Btn id="p-registrar" onClick={registrar} disabled={!(monto > 0) || busy}>{busy ? "Registrando…" : monto > 0 ? `Registrar pago de ${plata(montoCarga, carga)}` : "Registrar pago"}</Btn></Foot>
     </>
   );
 }
@@ -738,6 +843,7 @@ export function PagoOk({ e }) {
   const g1 = e.desde.startsWith("g/") ? m.gById[e.desde.split("/")[1]] : null;
   const volver = g1 ? `Volver a ${g1.nombre}` : `Volver a ${n1}`;
   const deshacer = async () => { const r = await api("pagoDeshacer", { lote: e.lote }); if (r) { setDeshecho(true); toast("Deshiciste el pago."); go(e.desde, { replace: true }); } };
+  const cuanto = e.original ? `${plata(e.original.monto, e.original.moneda)} (${plata(e.monto)})` : plata(e.monto);
   const lbl = (v) => (v > 0 ? `te debía ${plata(v)}` : v < 0 ? `debías ${plata(-v)}` : "a mano");
   return (
     <>
@@ -745,7 +851,7 @@ export function PagoOk({ e }) {
         <span aria-hidden="true" style={{ width: 76, height: 76, borderRadius: 22, background: T.pos.bg, color: T.pos.fg, display: "flex", alignItems: "center", justifyContent: "center" }}><Ico d={I.check} size={34} sw={2.8} /></span>
         <h1 style={{ margin: "4px 0 0", fontFamily: DISP, fontSize: 34, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.05 }}>{aMano ? `Quedaste a mano con ${n1}` : "Pago registrado"}</h1>
         <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: T.ink2 }}>
-          {e.de === m.yo ? <>Anotamos que le pagaste <b style={{ color: T.ink }}>{plata(e.monto)}</b>{met ? ` ${met}` : ""}. Ya le avisamos.</> : <>Anotamos que {n1} te pagó <b style={{ color: T.ink }}>{plata(e.monto)}</b>{met ? ` ${met}` : ""}. Ya le avisamos.</>}
+          {e.de === m.yo ? <>Anotamos que le pagaste <b style={{ color: T.ink }}>{cuanto}</b>{met ? ` ${met}` : ""}. Ya le avisamos.</> : <>Anotamos que {n1} te pagó <b style={{ color: T.ink }}>{cuanto}</b>{met ? ` ${met}` : ""}. Ya le avisamos.</>}
         </p>
         <Card>
           {e.grupos.map((gid, i) => { const g = m.gById[gid]; if (!g) return null; const v = ahora[gid];
