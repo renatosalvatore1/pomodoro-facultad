@@ -1,6 +1,6 @@
 const V=await import(process.argv[2]);
 let seed=7;const R=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,ri=n=>Math.floor(R()*n);
-const c={casos:0,sumaNo0:0,simpMal:0,simpMasDeN1:0,simpNoOptimo:0,simpUnidPagarTodo:0,directoNoCoincide:0,directoResto:0,directoSinTransf:0,reaparece:0,repartoMal:0,convMal:0};
+const c={casos:0,sumaNo0:0,simpMal:0,simpMasDeN1:0,simpNoOptimo:0,simpUnidPagarTodo:0,directoNoCoincide:0,desgloseMal:0,directoResto:0,directoSinTransf:0,reaparece:0,repartoMal:0,convMal:0};
 const opt=s=>{const v=Object.values(s).filter(x=>x);const n=v.length;const d=new Int8Array(1<<n),t=new Float64Array(1<<n);for(let m=1;m<1<<n;m++){const b=31-Math.clz32(m&-m);t[m]=t[m&(m-1)]+v[b];let k=0;for(let i=0;i<n;i++)if(m>>i&1)k=Math.max(k,d[m^(1<<i)]);d[m]=k+(t[m]===0?1:0)}return n-d[(1<<n)-1]};
 for(let it=0;it<30000;it++){c.casos++;
  const n=2+ri(6),U=[...'abcdefgh'].slice(0,n),gr={id:'g',miembros:U.map(userId=>({userId}))},gs=[],ps=[];
@@ -18,6 +18,7 @@ for(let it=0;it<30000;it++){c.casos++;
  if(R()<.4){const i=ri(n);ps.push({groupId:'g',de:U[i],a:U[(i+1)%n],monto:1+ri(1e6)})}
  const r=V.resumenGrupo(gr,gs,ps),s=r.saldos;
  if(Object.values(s).reduce((a,b)=>a+b,0))c.sumaNo0++;
+ for(const u of U){const d=V.desglose(gr,gs,ps,u);if(d.saldo!==s[u]||d.movs.reduce((a,x)=>a+x.v,0)!==s[u])c.desgloseMal++}
  const net=ds=>{const m={};U.forEach(u=>m[u]=0);ds.forEach(d=>{m[d.de]-=d.monto;m[d.a]+=d.monto});return m};
  const same=(a,b)=>U.every(u=>a[u]===b[u]);
  if(!same(net(r.deudas),s))c.simpMal++;

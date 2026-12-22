@@ -1,7 +1,7 @@
 /* ---------- Vaquita: app (rutas, datos, tema, avisos) ---------- */
 import { Ctx, TOK, PAL, I, Ico, Toast, useState, useEffect, useRef, useMemo, useCallback } from "./base.jsx";
 import { modelo } from "./model.js";
-import { Inicio, Archivados, Amigos, Amigo, Actividad, Grupo, GrupoAjustes, Gasto, Cuenta } from "./screens.jsx";
+import { Inicio, Archivados, Amigos, Amigo, Actividad, Grupo, GrupoAjustes, Desglose, Gasto, Cuenta } from "./screens.jsx";
 import { Entrar, Invitacion, NuevoGrupo, Invitar, NuevoGasto, Pagar, PagoOk, Instalar } from "./forms.jsx";
 
 const KT = "vaquita-token", KE = "vaquita-estado", KTEMA = "vaquita-tema";
@@ -188,6 +188,7 @@ function App() {
       g: () => {
         if (seg[2] === "ajustes") return <GrupoAjustes key={seg[1]} gid={seg[1]} />;
         if (seg[2] === "invitar") { foot = true; return <Invitar key={seg[1]} tipo="grupo" gid={seg[1]} nuevo={q.nuevo} />; }
+        if (seg[2] === "saldos" && seg[3]) return <Desglose key={path} gid={seg[1]} uid={seg[3]} />;
         tabs = true; activa = ""; return <Grupo gid={seg[1]} tab={seg[2] === "saldos" ? "saldos" : "gastos"} />;
       },
       a: () => { tabs = true; activa = "amigos"; return <Amigo uid={seg[1]} />; },

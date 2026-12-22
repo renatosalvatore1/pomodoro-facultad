@@ -150,7 +150,7 @@ export function Amigo({ uid }) {
         <Section title="Por grupo" note={compensa ? `Se compensan entre grupos: con un solo pago de ${plata(Math.abs(sal), mon)} quedan a mano en ${enMon.length === 2 ? "los dos" : "todos"}.` : ""}>
           {grupos.map((g, i) => {
             const v = a.porGrupo[g.id];
-            return <Row key={g.id} ic={g.par ? avIc(uid) : <GrupoTile g={g} />} title={g.par ? "Sin grupo" : g.nombre} sub={v > 0 ? `${n1} te debe` : "Vos le debés"} val={plata(v, g.moneda, true)} kind={v > 0 ? "pos" : "neg"} last={i === grupos.length - 1} onClick={g.par ? undefined : () => go(`g/${g.id}`)} />;
+            return <Row key={g.id} ic={g.par ? avIc(uid) : <GrupoTile g={g} />} title={g.par ? "Sin grupo" : g.nombre} sub={v > 0 ? `${n1} te debe` : "Vos le debés"} val={plata(v, g.moneda, true)} kind={v > 0 ? "pos" : "neg"} last={i === grupos.length - 1} onClick={() => go(`g/${g.id}/saldos/${m.yo}`)} />;
           })}
         </Section>
       )}
@@ -284,10 +284,16 @@ function GrupoSaldos({ g, r }) {
   const { T, m, go } = useApp();
   const act = m.activos(g);
   const ids = [...new Set([...act, ...Object.keys(r.saldos).filter((u) => r.saldos[u])])];
-  const max = Math.max(1, ...ids.map((u) => Math.abs(r.saldos[u] || 0)));
   const orden = ids.sort((a, b) => (r.saldos[b] || 0) - (r.saldos[a] || 0));
+  const mio = V.desglose(g, m.gastos, m.pagos, m.yo);
   return (
     <>
+      {mio.movs.length > 0 && (
+        <section aria-labelledby="gs-yo" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <H2 id="gs-yo">De dónde sale tu saldo</H2>
+          <CuentaSaldo g={g} u={m.yo} d={mio} onVer={() => go(`g/${g.id}/saldos/${m.yo}`)} />
+        </section>
+      )}
       <section aria-labelledby="gs-t" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <H2 id="gs-t">Quién le paga a quién</H2>
         <Card pad="0 16px" id="deudas">
@@ -311,23 +317,81 @@ function GrupoSaldos({ g, r }) {
           })}
         </Card>
       </section>
-      <section aria-labelledby="gs-b" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <H2 id="gs-b">Saldo de cada uno</H2>
-        <Card pad="14px 16px" style={{ display: "flex", flexDirection: "column", gap: 12 }} role="img" aria-label={orden.map((u) => `${m.nombre(u)} ${plata(r.saldos[u] || 0, g.moneda, true)}`).join(", ")}>
-          {orden.map((u) => {
-            const v = r.saldos[u] || 0, w = Math.round((Math.abs(v) / max) * 100);
-            return (
-              <div key={u} style={{ display: "grid", gridTemplateColumns: "56px 1fr 1fr 92px", alignItems: "center" }}>
-                <span style={{ fontSize: 13.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.nombre(u)}</span>
-                <span style={{ display: "flex", justifyContent: "flex-end", borderRight: `1px solid ${T.line2}`, height: 22, alignItems: "center" }}><span style={{ width: `${v < 0 ? w : 0}%`, height: 14, borderRadius: "4px 0 0 4px", background: T.neg.bar }} /></span>
-                <span style={{ display: "flex", height: 22, alignItems: "center" }}><span style={{ width: `${v > 0 ? w : 0}%`, height: 14, borderRadius: "0 4px 4px 0", background: T.pos.bar }} /></span>
-                <span style={{ textAlign: "right", fontSize: 13.5, fontWeight: 700, color: v > 0 ? T.pos.fg : v < 0 ? T.neg.fg : T.muted, whiteSpace: "nowrap" }}>{v ? plata(v, g.moneda, true) : "a mano"}</span>
-              </div>
-            );
+      <Section title="Saldo de cada uno" id="saldos-personas" note="Tocá a una persona para ver de dónde sale su saldo.">
+        {orden.map((u, i) => {
+          const v = r.saldos[u] || 0, yo = u === m.yo;
+          return <Row key={u} data={u} ic={<Avatar uid={u} size={40} />} title={m.nombre(u)} top={v > 0 ? (yo ? "te deben" : "le deben") : v < 0 ? (yo ? "debés" : "debe") : ""} val={v ? plata(Math.abs(v), g.moneda) : "a mano"}
+            kind={v > 0 ? "pos" : v < 0 ? "neg" : "muted"} chev last={i === orden.length - 1} onClick={() => go(`g/${g.id}/saldos/${u}`)} />;
+        })}
+      </Section>
+      <Note>{g.simplificar === false ? "Cada uno le paga directo a quien puso la plata. Para que haya menos pagos, prendé \"Simplificar deudas\" en los ajustes del grupo." : "Simplificamos las deudas para que haya menos pagos: puede tocarte pagarle a alguien que no puso tu gasto, pero el total es el mismo. Se puede apagar en los ajustes del grupo."}</Note>
+    </>
+  );
+}
+
+// La cuenta de una persona, renglón por renglón, hasta llegar al saldo
+function CuentaSaldo({ g, u, d, onVer }) {
+  const { T, m } = useApp();
+  const yo = u === m.yo, mon = g.moneda;
+  const filas = [[yo ? "Pusiste en gastos" : "Puso en gastos", d.puso, ""], [yo ? "Tu parte de los gastos" : "Su parte de los gastos", d.toca, "−"],
+    d.pago && [yo ? "Pagos que hiciste" : "Pagos que hizo", d.pago, "+"], d.recibio && [yo ? "Pagos que recibiste" : "Pagos que recibió", d.recibio, "−"]].filter(Boolean);
+  const c = d.saldo > 0 ? T.pos.fg : d.saldo < 0 ? T.neg.fg : T.ink;
+  const fin = d.saldo > 0 ? (yo ? "Te deben" : "Le deben") : d.saldo < 0 ? (yo ? "Debés" : "Debe") : "A mano";
+  return (
+    <Card pad="6px 16px" id="cuenta-saldo">
+      {filas.map(([l, v, sg]) => (
+        <div key={l} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "9px 0", fontSize: 15 }}>
+          <span style={{ color: T.ink2 }}>{l}</span><span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{sg && `${sg} `}{plata(v, mon)}</span>
+        </div>
+      ))}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "12px 0", borderTop: `1px solid ${T.line2}`, fontSize: 16, fontWeight: 700, color: c }}>
+        <span>{fin}</span><span style={{ fontSize: 18, whiteSpace: "nowrap" }}>{plata(Math.abs(d.saldo), mon)}</span>
+      </div>
+      {onVer && <button type="button" id="ver-desglose" onClick={onVer} style={{ width: "100%", minHeight: 46, display: "flex", alignItems: "center", justifyContent: "space-between", padding: 0, border: 0, borderTop: `1px solid ${T.line}`, background: "transparent", color: T.acc.text, font: "inherit", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>Ver gasto por gasto<Ico d={I.right} size={16} sw={2.4} /></button>}
+    </Card>
+  );
+}
+
+/* ---- Desglose del saldo de una persona en un grupo ---- */
+export function Desglose({ gid, uid }) {
+  const { T, m, go, back } = useApp();
+  const g = m.gById[gid];
+  if (!g || !g.miembros.some((x) => x.userId === uid)) return <><PushHead back="Inicio" onBack={() => back("")} /><Note>No encontramos ese saldo.</Note></>;
+  const d = V.desglose(g, m.gastos, m.pagos, uid), r = m.resumen[gid], yo = uid === m.yo, mon = g.moneda;
+  const deudas = r.deudas.filter((x) => x.de === uid || x.a === uid);
+  const fila = (it, i, l) => {
+    const x = it.x, p = { val: plata(it.v, mon, true), kind: it.v > 0 ? "pos" : it.v < 0 ? "neg" : "muted" };
+    if (it.tipo === "pago") {
+      const otro = x.de === uid ? x.a : x.de, n = otro === m.yo ? "vos" : m.nombreReal(otro);
+      const t = x.de === uid ? (yo ? `Le pagaste a ${n}` : otro === m.yo ? "Te pagó" : `Le pagó a ${n}`) : yo ? `${n} te pagó` : otro === m.yo ? "Le pagaste" : `${n} le pagó`;
+      return <Row key={x.id} ic={<Tile d={I.cash} />} title={t} sub={`Pago · ${ddmm(x.fecha)}`} val={p.val} kind={p.kind} last={i === l.length - 1} />;
+    }
+    const partes = [it.puso && `${yo ? "pusiste" : "puso"} ${plata(it.puso, mon)}`, it.toca ? `${yo ? "te toca" : "le toca"} ${plata(it.toca, mon)}` : `no participa${yo ? "s" : ""}`].filter(Boolean).join(", ");
+    return <Row key={x.id} data={x.id} ic={<Tile d={CAT_ICON[x.categoria] || I.ticket} />} title={x.descripcion} sub={`${ddmm(x.fecha)} · ${partes}`} val={p.val} kind={p.kind} last={i === l.length - 1} onClick={() => go(`x/${x.id}`)} />;
+  };
+  return (
+    <>
+      <PushHead back={g.par ? m.nombreReal(m.otroDe(g)) : g.nombre} onBack={() => back(g.par ? `a/${m.otroDe(g)}` : `g/${gid}/saldos`)} />
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <Avatar uid={uid} size={52} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontFamily: DISP, fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.05 }}>{yo ? "Tu saldo" : `Saldo de ${m.nombreReal(uid)}`}</h1>
+          <span style={{ fontSize: 13.5, color: T.muted }}>{g.par ? `Con ${m.nombreReal(m.otroDe(g))}, sin grupo` : `En ${g.nombre}`}</span>
+        </div>
+      </div>
+      <CuentaSaldo g={g} u={uid} d={d} />
+      {deudas.length > 0 && (
+        <Section title="Cómo se salda" id="como-salda" note={g.simplificar === false ? "" : "Es el mismo saldo, repartido para que en el grupo haya menos pagos."}>
+          {deudas.map((x, i) => {
+            const cobra = x.a === uid, otro = cobra ? x.de : x.a, n = m.nombreReal(otro);
+            const t = cobra ? (yo ? `${n} te paga` : otro === m.yo ? "Vos le pagás" : `${n} le paga`) : yo ? `Le pagás a ${n}` : otro === m.yo ? "Te paga a vos" : `Le paga a ${n}`;
+            return <Row key={i} h={56} ic={<Avatar uid={otro} size={36} />} title={t} val={plata(x.monto, mon)} kind={cobra ? "pos" : "neg"} last={i === deudas.length - 1} />;
           })}
-        </Card>
-        <Note>{g.simplificar === false ? "Cada uno le paga directo a quien puso la plata. Para que haya menos pagos, prendé \"Simplificar deudas\" en los ajustes del grupo." : "Simplificamos las deudas para que haya menos pagos. Se puede apagar en los ajustes del grupo."}</Note>
-      </section>
+        </Section>
+      )}
+      <Section title="Gasto por gasto" id="gasto-por-gasto" note={d.movs.length ? `En verde, lo que suma a ${yo ? "tu" : "su"} favor; en rojo, lo que resta. Todo junto da ${d.saldo ? plata(d.saldo, mon, true) : "cero"}.` : ""}>
+        {d.movs.length ? d.movs.map(fila) : <p style={{ margin: 0, padding: "16px 0", fontSize: 14.5, color: T.ink2 }}>{yo ? "Todavía no participás de ningún gasto." : "Todavía no participa de ningún gasto."}</p>}
+      </Section>
     </>
   );
 }
