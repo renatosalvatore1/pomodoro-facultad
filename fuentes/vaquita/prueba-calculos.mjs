@@ -1,10 +1,10 @@
 const V=await import(process.argv[2]);
 let seed=7;const R=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,ri=n=>Math.floor(R()*n);
-const c={casos:0,sumaNo0:0,simpMal:0,simpMasDeN1:0,simpNoOptimo:0,simpUnidPagarTodo:0,directoNoCoincide:0,desgloseMal:0,directoResto:0,directoSinTransf:0,reaparece:0,repartoMal:0,convMal:0};
+const c={casos:0,sumaNo0:0,simpMal:0,simpMasDeN1:0,simpNoOptimo:0,simpUnidPagarTodo:0,directoNoCoincide:0,desgloseMal:0,porQueMal:0,directoResto:0,directoSinTransf:0,reaparece:0,repartoMal:0,convMal:0};
 const opt=s=>{const v=Object.values(s).filter(x=>x);const n=v.length;const d=new Int8Array(1<<n),t=new Float64Array(1<<n);for(let m=1;m<1<<n;m++){const b=31-Math.clz32(m&-m);t[m]=t[m&(m-1)]+v[b];let k=0;for(let i=0;i<n;i++)if(m>>i&1)k=Math.max(k,d[m^(1<<i)]);d[m]=k+(t[m]===0?1:0)}return n-d[(1<<n)-1]};
 for(let it=0;it<30000;it++){c.casos++;
  const n=2+ri(6),U=[...'abcdefgh'].slice(0,n),gr={id:'g',miembros:U.map(userId=>({userId}))},gs=[],ps=[];
- for(let k=0;k<1+ri(6);k++){const monto=1+ri(R()<.5?100000:5e7);const part=U.filter(()=>R()<.7);if(!part.length)part.push(U[0]);
+ for(let k=0;k<1+ri(6);k++){const monto=1+ri([100000,5e7,5e10][ri(3)]);const part=U.filter(()=>R()<.7);if(!part.length)part.push(U[0]);
   const modo=V.MODOS[ri(4)];let P;
   if(modo==='iguales')P=part.map(userId=>({userId,valor:1}));
   else if(modo==='partes')P=part.map(userId=>({userId,valor:1+ri(4)}));
@@ -28,6 +28,7 @@ for(let it=0;it<30000;it++){c.casos++;
  for(const d of r.deudas){const q=V.resumenGrupo(gr,gs,[...ps,{groupId:'g',...d}]).deudas;if(q.some(z=>(z.de===d.de&&z.a===d.a)||(z.de===d.a&&z.a===d.de))){c.reaparece++;break}}
  const g2={...gr,simplificar:false},rd=V.resumenGrupo(g2,gs,ps);
  if(!same(net(rd.deudas),s))c.directoNoCoincide++;
+ for(const d of rd.deudas)if(V.porQueDebe(g2,gs,ps,d).otros)c.porQueMal++;
  const fin=V.resumenGrupo(g2,gs,[...ps,...rd.deudas.map(d=>({groupId:'g',...d}))]);
  if(Object.values(fin.saldos).some(v=>v))c.directoResto++; if(!fin.deudas.length&&Object.values(fin.saldos).some(v=>v))c.directoSinTransf++;
 }

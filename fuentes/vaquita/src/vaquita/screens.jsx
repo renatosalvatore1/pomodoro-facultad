@@ -298,23 +298,7 @@ function GrupoSaldos({ g, r }) {
         <H2 id="gs-t">Quién le paga a quién</H2>
         <Card pad="0 16px" id="deudas">
           {!r.deudas.length && <p style={{ margin: 0, padding: "18px 0", fontSize: 14.5, color: T.ink2 }}>Están todos a mano.</p>}
-          {r.deudas.map((d, i) => {
-            const conmigo = d.a === m.yo || d.de === m.yo;
-            const txt = d.a === m.yo ? `${m.nombreReal(d.de)} te paga` : d.de === m.yo ? `Le pagás a ${m.nombreReal(d.a)}` : `${m.nombreReal(d.de)} le paga a ${m.nombreReal(d.a)}`;
-            return (
-              <div key={i} data-deuda={`${d.de}>${d.a}`} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 64, borderBottom: i === r.deudas.length - 1 ? 0 : `1px solid ${T.line}` }}>
-                <Avatar uid={d.de} size={34} />
-                <Ico d={I.arrow} size={16} sw={2.4} color={T.muted} style={{ flex: "none" }} />
-                <Avatar uid={d.a} size={34} />
-                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 600 }}>{txt}</span>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: d.a === m.yo ? T.pos.fg : d.de === m.yo ? T.neg.fg : T.ink }}>{plata(d.monto, g.moneda)}</span>
-                </span>
-                {conmigo && <button type="button" onClick={() => go(`pagar?u=${d.a === m.yo ? d.de : d.a}&de=${d.de}&g=${g.id}&monto=${d.monto}`)}
-                  style={{ flex: "none", minHeight: 34, padding: "0 12px", border: 0, borderRadius: 17, background: T.acc.tint, color: T.acc.text, font: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{d.a === m.yo ? "Me pagó" : "Registrar pago"}</button>}
-              </div>
-            );
-          })}
+          {r.deudas.map((d, i) => <Deuda key={`${d.de}>${d.a}`} g={g} d={d} last={i === r.deudas.length - 1} />)}
         </Card>
       </section>
       <Section title="Saldo de cada uno" id="saldos-personas" note="Tocá a una persona para ver de dónde sale su saldo.">
@@ -328,6 +312,67 @@ function GrupoSaldos({ g, r }) {
     </>
   );
 }
+
+// Una deuda y su porqué: los gastos (con título y quién pagó) que la forman
+function Deuda({ g, d, last }) {
+  const { T, m, go } = useApp();
+  const conmigo = d.a === m.yo || d.de === m.yo, mon = g.moneda;
+  const [abierta, setAbierta] = useState(conmigo);
+  const txt = d.a === m.yo ? `${m.nombreReal(d.de)} te paga` : d.de === m.yo ? `Le pagás a ${m.nombreReal(d.a)}` : `${m.nombreReal(d.de)} le paga a ${m.nombreReal(d.a)}`;
+  const q = V.porQueDebe(g, m.gastos, m.pagos, d);
+  const linea = (k, tit, sub, v, onClick) => {
+    const Tag = onClick ? "button" : "div";
+    return (
+      <Tag key={k} type={onClick ? "button" : undefined} onClick={onClick} style={{ width: "100%", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, padding: "9px 0", border: 0, background: "transparent", color: T.ink, font: "inherit", textAlign: "left", cursor: onClick ? "pointer" : "default" }}>
+        <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <span style={{ fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>{tit}</span>
+          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: T.muted }}>{sub}</span>
+        </span>
+        <span style={{ flex: "none", fontSize: 14.5, fontWeight: 700, whiteSpace: "nowrap" }}>{plata(v, mon, true)}</span>
+      </Tag>
+    );
+  };
+  const mov = ({ tipo, x, v }) => {
+    if (tipo === "pago") return linea(x.id, x.de === m.yo ? `Le pagaste a ${m.nombreReal(x.a)}` : x.a === m.yo ? `${m.nombreReal(x.de)} te pagó` : `${m.nombreReal(x.de)} le pagó a ${m.nombreReal(x.a)}`, "Pago", v);
+    // A quién le corresponde la parte: si suma, al que debe; si resta, al que cobra
+    const u = v > 0 ? d.de : d.a, parte = V.partes(x)[u] || 0;
+    const toca = x.pagos.length === 1 ? ` · ${u === m.yo ? "te toca" : `a ${m.nombreReal(u)} le toca`} ${plata(parte, mon)}` : "";
+    return linea(x.id, x.descripcion, `${quienPuso(x, m)} ${plata(x.monto, mon)}${toca}`, v, () => go(`x/${x.id}`));
+  };
+  const terceros = [...new Set([...m.activos(g), ...Object.keys(m.resumen[g.id].saldos).filter((u) => m.resumen[g.id].saldos[u])])].filter((u) => u !== d.de && u !== d.a);
+  const conQuien = terceros.length <= 2 ? lista(terceros.map(m.nombre)) : "el resto del grupo";
+  return (
+    <div data-deuda={`${d.de}>${d.a}`} style={{ borderBottom: last ? 0 : `1px solid ${T.line}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 64 }}>
+        <Avatar uid={d.de} size={34} />
+        <Ico d={I.arrow} size={16} sw={2.4} color={T.muted} style={{ flex: "none" }} />
+        <Avatar uid={d.a} size={34} />
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+          <span style={{ fontSize: 14.5, fontWeight: 600 }}>{txt}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: d.a === m.yo ? T.pos.fg : d.de === m.yo ? T.neg.fg : T.ink }}>{plata(d.monto, mon)}</span>
+        </span>
+        {conmigo && <button type="button" onClick={() => go(`pagar?u=${d.a === m.yo ? d.de : d.a}&de=${d.de}&g=${g.id}&monto=${d.monto}`)}
+          style={{ flex: "none", minHeight: 34, padding: "0 12px", border: 0, borderRadius: 17, background: T.acc.tint, color: T.acc.text, font: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{d.a === m.yo ? "Me pagó" : "Registrar pago"}</button>}
+      </div>
+      <button type="button" className="por-que" aria-expanded={abierta} onClick={() => setAbierta(!abierta)} style={{ minHeight: 36, marginTop: -8, marginBottom: 6, display: "flex", alignItems: "center", gap: 4, padding: 0, border: 0, background: "transparent", color: T.acc.text, font: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>
+        {abierta ? "Ocultar el detalle" : "Ver por qué"}<Ico d={I.down} size={15} sw={2.4} style={{ transform: abierta ? "rotate(180deg)" : "none" }} />
+      </button>
+      {abierta && (
+        <div className="detalle-deuda" style={{ margin: "0 0 14px", padding: "4px 12px", borderRadius: 14, background: T.surf2 }}>
+          {V.porDia(q.movs).map((x) => (
+            <div key={x.fecha}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0 2px", fontSize: 12.5, fontWeight: 700, color: T.ink2 }}><span>{diaTitulo(x.fecha)}</span><span style={{ whiteSpace: "nowrap" }}>van {plata(x.acum, mon)}</span></div>
+              {x.movs.map(mov)}
+            </div>
+          ))}
+          {q.otros !== 0 && linea("otros", `Cuentas con ${conQuien}`, q.otros > 0 ? "Al simplificar, parte de lo que se debía con otros se paga acá" : "Al simplificar, parte de esta deuda se paga con otros", q.otros)}
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: `1px solid ${T.line2}`, fontSize: 14.5, fontWeight: 700 }}><span>Total</span><span>{plata(d.monto, mon)}</span></div>
+        </div>
+      )}
+    </div>
+  );
+}
+const quienPuso = (x, m) => (x.pagos.length > 1 ? `Pagaron ${lista(x.pagos.map((p) => (p.userId === m.yo ? "vos" : m.nombreReal(p.userId))))}` : x.pagos[0].userId === m.yo ? "Pagaste vos" : `Pagó ${m.nombreReal(x.pagos[0].userId)}`);
 
 // La cuenta de una persona, renglón por renglón, hasta llegar al saldo
 function CuentaSaldo({ g, u, d, onVer }) {
@@ -347,7 +392,7 @@ function CuentaSaldo({ g, u, d, onVer }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "12px 0", borderTop: `1px solid ${T.line2}`, fontSize: 16, fontWeight: 700, color: c }}>
         <span>{fin}</span><span style={{ fontSize: 18, whiteSpace: "nowrap" }}>{plata(Math.abs(d.saldo), mon)}</span>
       </div>
-      {onVer && <button type="button" id="ver-desglose" onClick={onVer} style={{ width: "100%", minHeight: 46, display: "flex", alignItems: "center", justifyContent: "space-between", padding: 0, border: 0, borderTop: `1px solid ${T.line}`, background: "transparent", color: T.acc.text, font: "inherit", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>Ver gasto por gasto<Ico d={I.right} size={16} sw={2.4} /></button>}
+      {onVer && <button type="button" id="ver-desglose" onClick={onVer} style={{ width: "100%", minHeight: 46, display: "flex", alignItems: "center", justifyContent: "space-between", padding: 0, border: 0, borderTop: `1px solid ${T.line}`, background: "transparent", color: T.acc.text, font: "inherit", fontSize: 14.5, fontWeight: 700, cursor: "pointer" }}>Ver día por día<Ico d={I.right} size={16} sw={2.4} /></button>}
     </Card>
   );
 }
@@ -364,10 +409,10 @@ export function Desglose({ gid, uid }) {
     if (it.tipo === "pago") {
       const otro = x.de === uid ? x.a : x.de, n = otro === m.yo ? "vos" : m.nombreReal(otro);
       const t = x.de === uid ? (yo ? `Le pagaste a ${n}` : otro === m.yo ? "Te pagó" : `Le pagó a ${n}`) : yo ? `${n} te pagó` : otro === m.yo ? "Le pagaste" : `${n} le pagó`;
-      return <Row key={x.id} ic={<Tile d={I.cash} />} title={t} sub={`Pago · ${ddmm(x.fecha)}`} val={p.val} kind={p.kind} last={i === l.length - 1} />;
+      return <Row key={x.id} ic={<Tile d={I.cash} />} title={t} sub="Pago" val={p.val} kind={p.kind} last={i === l.length - 1} />;
     }
-    const partes = [it.puso && `${yo ? "pusiste" : "puso"} ${plata(it.puso, mon)}`, it.toca ? `${yo ? "te toca" : "le toca"} ${plata(it.toca, mon)}` : `no participa${yo ? "s" : ""}`].filter(Boolean).join(", ");
-    return <Row key={x.id} data={x.id} ic={<Tile d={CAT_ICON[x.categoria] || I.ticket} />} title={x.descripcion} sub={`${ddmm(x.fecha)} · ${partes}`} val={p.val} kind={p.kind} last={i === l.length - 1} onClick={() => go(`x/${x.id}`)} />;
+    const partes = [`${quienPuso(x, m)} ${plata(x.monto, mon)}`, it.toca ? `${yo ? "te toca" : "le toca"} ${plata(it.toca, mon)}` : `no participa${yo ? "s" : ""}`].join(" · ");
+    return <Row key={x.id} data={x.id} ic={<Tile d={CAT_ICON[x.categoria] || I.ticket} />} title={x.descripcion} sub={partes} val={p.val} kind={p.kind} last={i === l.length - 1} onClick={() => go(`x/${x.id}`)} />;
   };
   return (
     <>
@@ -382,16 +427,24 @@ export function Desglose({ gid, uid }) {
       <CuentaSaldo g={g} u={uid} d={d} />
       {deudas.length > 0 && (
         <Section title="Cómo se salda" id="como-salda" note={g.simplificar === false ? "" : "Es el mismo saldo, repartido para que en el grupo haya menos pagos."}>
-          {deudas.map((x, i) => {
-            const cobra = x.a === uid, otro = cobra ? x.de : x.a, n = m.nombreReal(otro);
-            const t = cobra ? (yo ? `${n} te paga` : otro === m.yo ? "Vos le pagás" : `${n} le paga`) : yo ? `Le pagás a ${n}` : otro === m.yo ? "Te paga a vos" : `Le paga a ${n}`;
-            return <Row key={i} h={56} ic={<Avatar uid={otro} size={36} />} title={t} val={plata(x.monto, mon)} kind={cobra ? "pos" : "neg"} last={i === deudas.length - 1} />;
-          })}
+          {deudas.map((x, i) => <Deuda key={`${x.de}>${x.a}`} g={g} d={x} last={i === deudas.length - 1} />)}
         </Section>
       )}
-      <Section title="Gasto por gasto" id="gasto-por-gasto" note={d.movs.length ? `En verde, lo que suma a ${yo ? "tu" : "su"} favor; en rojo, lo que resta. Todo junto da ${d.saldo ? plata(d.saldo, mon, true) : "cero"}.` : ""}>
-        {d.movs.length ? d.movs.map(fila) : <p style={{ margin: 0, padding: "16px 0", fontSize: 14.5, color: T.ink2 }}>{yo ? "Todavía no participás de ningún gasto." : "Todavía no participa de ningún gasto."}</p>}
-      </Section>
+      <section id="gasto-por-gasto" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "6px 4px 0" }}>
+          <h2 style={{ margin: 0, fontFamily: DISP, fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em" }}>Día por día</h2>
+          <span style={{ fontSize: 13, lineHeight: 1.45, color: T.muted }}>{d.movs.length ? `En verde, lo que suma a ${yo ? "tu" : "su"} favor; en rojo, lo que resta. Empieza por el primer día.` : yo ? "Todavía no participás de ningún gasto." : "Todavía no participa de ningún gasto."}</span>
+        </div>
+        {V.porDia(d.movs).map((x) => (
+          <Section key={x.fecha} title={diaTitulo(x.fecha)}>
+            {x.movs.map(fila)}
+            <div data-dia={x.fecha} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "11px 0", borderTop: `1px solid ${T.line2}`, fontSize: 13.5 }}>
+              <span style={{ color: T.ink2 }}>Ese día: <b style={{ color: T.ink, whiteSpace: "nowrap" }}>{plata(x.total, mon, true)}</b></span>
+              <span style={{ fontWeight: 700, textAlign: "right", color: x.acum > 0 ? T.pos.fg : x.acum < 0 ? T.neg.fg : T.muted }}>{x.acum ? `${x.acum > 0 ? (yo ? "Te debían" : "Le debían") : yo ? "Debías" : "Debía"} ${plata(Math.abs(x.acum), mon)}` : "A mano"}</span>
+            </div>
+          </Section>
+        ))}
+      </section>
     </>
   );
 }
