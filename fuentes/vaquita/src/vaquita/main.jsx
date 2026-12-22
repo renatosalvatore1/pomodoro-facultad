@@ -183,7 +183,7 @@ function App() {
       instalar: () => { foot = true; return <Instalar />; },
       "invitar-amigo": () => { foot = true; return <Invitar tipo="amigo" />; },
       dispositivo: () => { foot = true; return <Invitar tipo="dispositivo" code={q.code} para={q.para} />; },
-      pagar: () => { foot = true; return <Pagar key={path + JSON.stringify(q)} u={q.u} de={q.de} gid={q.g} montoSug={q.monto} />; },
+      pagar: () => { foot = true; return <Pagar key={path + JSON.stringify(q)} u={q.u} de={q.de} gid={q.g} montoSug={q.monto} mon={q.mon} />; },
       "pago-ok": () => { foot = true; return <PagoOk e={estadoNav} />; },
       g: () => {
         if (seg[2] === "ajustes") return <GrupoAjustes key={seg[1]} gid={seg[1]} />;

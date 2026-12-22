@@ -54,12 +54,12 @@ export function Inicio() {
   return (
     <>
       {head}
-      <Saldo id="saldo-total" label={neto > 0 ? "En total te deben" : neto < 0 ? "En total debés" : "Estás a mano con todos"} monto={neto}>
+      <Saldo id="saldo-total" label={neto > 0 ? "En total te deben" : neto < 0 ? "En total debés" : otras.length ? "En pesos estás a mano" : "Estás a mano con todos"} monto={neto}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
           <div style={{ padding: "10px 12px", borderRadius: 14, background: T.surf, display: "flex", flexDirection: "column", gap: 1 }}><span style={{ fontSize: 12, fontWeight: 600, color: T.pos.fg }}>Te deben</span><span id="te-deben" style={{ fontSize: 16, fontWeight: 700 }}>{plata(teDeben)}</span></div>
           <div style={{ padding: "10px 12px", borderRadius: 14, background: T.surf, display: "flex", flexDirection: "column", gap: 1 }}><span style={{ fontSize: 12, fontWeight: 600, color: T.neg.fg }}>Debés</span><span id="debes" style={{ fontSize: 16, fontWeight: 700 }}>{plata(debes)}</span></div>
         </div>
-        {otras.length > 0 && <span style={{ fontSize: 12.5, color: T.ink2, marginTop: 6 }}>En otras monedas: {otras.map(([mo, v]) => `${v > 0 ? "te deben" : "debés"} ${plata(Math.abs(v), mo)}`).join(" · ")}</span>}
+        {otras.length > 0 && <span style={{ fontSize: 12.5, color: T.ink2, marginTop: 6 }}>En otras monedas: {otras.flatMap(([mo, o]) => [o.teDeben && `te deben ${plata(o.teDeben, mo)}`, o.debes && `debés ${plata(o.debes, mo)}`]).filter(Boolean).join(" · ")}</span>}
       </Saldo>
       <Section title="Grupos" link="Nuevo grupo" onLink={() => go("nuevo-grupo")} id="lista-grupos">
         {m.visibles.length ? m.visibles.map(rowGrupo) : <p style={{ margin: 0, padding: "16px 0", fontSize: 14, color: T.muted }}>No tenés grupos activos.</p>}
@@ -96,16 +96,16 @@ export function Amigos() {
   const sub = (a) => (a.comunes.length ? `En ${lista(a.comunes.map((g) => g.nombre))}` : "Sin grupo");
   const sec = (title, l, kind) => l.length > 0 && (
     <Section title={title} key={title}>
-      {l.map((a, i) => { const p = parteTxt(a.ars, "ARS", true); return <Row key={a.id} data={a.id} ic={avIc(a.id)} title={a.nombre} sub={sub(a)} top={p.top} val={p.val} kind={kind} last={i === l.length - 1} onClick={() => go(`a/${a.id}`)} />; })}
+      {l.map((a, i) => { const p = parteTxt(a.saldo.monto, a.saldo.moneda, true); return <Row key={a.id} data={a.id} ic={avIc(a.id)} title={a.nombre} sub={sub(a)} top={p.top} val={p.val} kind={kind} last={i === l.length - 1} onClick={() => go(`a/${a.id}`)} />; })}
     </Section>
   );
   return (
     <>
       <RootHead title="Amigos" btn="Agregar" btnId="amigos-agregar" onBtn={() => go("invitar-amigo")} />
       {!m.amigos.length && <Card pad="18px"><p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: T.ink2 }}>Todavía no tenés amigos en Vaquita. Tocá <b>Agregar</b> y mandales el link, o invitalos a un grupo.</p></Card>}
-      {sec("Te deben", m.amigos.filter((a) => a.ars > 0), "pos")}
-      {sec("Debés", m.amigos.filter((a) => a.ars < 0), "neg")}
-      {sec("A mano", m.amigos.filter((a) => !a.ars), "muted")}
+      {sec("Te deben", m.amigos.filter((a) => a.saldo.monto > 0), "pos")}
+      {sec("Debés", m.amigos.filter((a) => a.saldo.monto < 0), "neg")}
+      {sec("A mano", m.amigos.filter((a) => !a.saldo.monto), "muted")}
     </>
   );
 }
@@ -118,9 +118,13 @@ export function Amigo({ uid }) {
   const n1 = a.nombre.split(" ")[0];
   const grupos = Object.keys(a.porGrupo).map((gid) => m.gById[gid]).filter(Boolean);
   const ngr = a.comunes.length;
-  const label = a.ars > 0 ? `${n1} te debe` : a.ars < 0 ? `Le debés a ${n1}` : `Estás a mano con ${n1}`;
-  const sub = grupos.length > 1 ? `Sumando lo de ${grupos.length === 2 ? "los dos" : `los ${grupos.length}`} grupos` : grupos.length === 1 ? (grupos[0].par ? "Sin grupo" : `En ${grupos[0].nombre}`) : "";
-  const compensa = grupos.length > 1 && Object.values(a.porGrupo).some((v) => v > 0) && Object.values(a.porGrupo).some((v) => v < 0);
+  // Saldo principal (pesos si hay); lo que haya en otras monedas va aparte, porque no se mezcla
+  const { moneda: mon, monto: sal, resto } = a.saldo;
+  const enMon = grupos.filter((g) => g.moneda === mon && a.porGrupo[g.id]);
+  const extra = resto.map(([mo, v]) => `${v > 0 ? "te debe" : "le debés"} ${plata(Math.abs(v), mo)}`).join(" y ");
+  const label = sal > 0 ? `${n1} te debe` : sal < 0 ? `Le debés a ${n1}` : `Estás a mano con ${n1}`;
+  const sub = (enMon.length > 1 ? `Sumando lo de ${enMon.length === 2 ? "los dos" : `los ${enMon.length}`} grupos` : enMon.length === 1 ? (enMon[0].par ? "Sin grupo" : `En ${enMon[0].nombre}`) : "") + (extra ? ` · además ${extra}` : "");
+  const compensa = sal !== 0 && enMon.some((g) => a.porGrupo[g.id] > 0) && enMon.some((g) => a.porGrupo[g.id] < 0);
   const comp = m.gastos.filter((g) => { const ids = [...g.pagos.map((p) => p.userId), ...g.reparto.partes.map((p) => p.userId)]; return ids.includes(uid) && ids.includes(m.yo); })
     .filter((g) => entreDos(g, m.yo, uid) !== 0).sort((x, y) => (x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : y.creado - x.creado)).slice(0, 8);
   const recordar = async () => { const r = await api("recordar", { userId: uid }); if (r) toast(`Le mandamos un recordatorio a ${n1}.`); };
@@ -135,15 +139,15 @@ export function Amigo({ uid }) {
           <span style={{ fontSize: 13.5, color: T.muted }}>{ngr ? `En ${ngr === 1 ? "1 grupo" : `${ngr} grupos`} con vos` : "Sin grupos en común"}</span>
         </div>
       </div>
-      <Saldo id="saldo-amigo" label={label} monto={a.ars} sub={a.ars ? sub : ""} />
-      <div style={{ display: "grid", gridTemplateColumns: a.ars > 0 ? "1.3fr 1fr" : "1fr", gap: 8, marginTop: -4 }}>
-        {a.ars > 0 && <Btn id="me-pago" onClick={() => go(`pagar?u=${uid}&de=${uid}`)} style={{ minHeight: 48, fontSize: 15 }}>{n1} me pagó</Btn>}
-        {a.ars > 0 && <Btn kind="surf" id="recordarle" icon={I.bell} onClick={recordar} style={{ minHeight: 48, fontSize: 15 }}>Recordarle</Btn>}
-        {a.ars < 0 && <Btn id="registrar-pago" onClick={() => go(`pagar?u=${uid}&de=${m.yo}`)} style={{ minHeight: 48, fontSize: 15 }}>Registrar pago</Btn>}
-        {!a.ars && <Btn kind="surf" icon={I.plus} onClick={() => go(`nuevo-gasto?a=${uid}`)} style={{ minHeight: 48, fontSize: 15 }}>Agregar un gasto con {n1}</Btn>}
+      <Saldo id="saldo-amigo" label={label} monto={sal} moneda={mon} sub={sal ? sub : ""} />
+      <div style={{ display: "grid", gridTemplateColumns: sal > 0 ? "1.3fr 1fr" : "1fr", gap: 8, marginTop: -4 }}>
+        {sal > 0 && <Btn id="me-pago" onClick={() => go(`pagar?u=${uid}&de=${uid}&mon=${mon}`)} style={{ minHeight: 48, fontSize: 15 }}>{n1} me pagó</Btn>}
+        {sal > 0 && <Btn kind="surf" id="recordarle" icon={I.bell} onClick={recordar} style={{ minHeight: 48, fontSize: 15 }}>Recordarle</Btn>}
+        {sal < 0 && <Btn id="registrar-pago" onClick={() => go(`pagar?u=${uid}&de=${m.yo}&mon=${mon}`)} style={{ minHeight: 48, fontSize: 15 }}>Registrar pago</Btn>}
+        {!sal && <Btn kind="surf" icon={I.plus} onClick={() => go(`nuevo-gasto?a=${uid}`)} style={{ minHeight: 48, fontSize: 15 }}>Agregar un gasto con {n1}</Btn>}
       </div>
       {grupos.length > 0 && (
-        <Section title="Por grupo" note={compensa ? `Se compensan entre grupos: con un solo pago de ${plata(Math.abs(a.ars))} quedan a mano en ${grupos.length === 2 ? "los dos" : "todos"}.` : ""}>
+        <Section title="Por grupo" note={compensa ? `Se compensan entre grupos: con un solo pago de ${plata(Math.abs(sal), mon)} quedan a mano en ${enMon.length === 2 ? "los dos" : "todos"}.` : ""}>
           {grupos.map((g, i) => {
             const v = a.porGrupo[g.id];
             return <Row key={g.id} ic={g.par ? avIc(uid) : <GrupoTile g={g} />} title={g.par ? "Sin grupo" : g.nombre} sub={v > 0 ? `${n1} te debe` : "Vos le debés"} val={plata(v, g.moneda, true)} kind={v > 0 ? "pos" : "neg"} last={i === grupos.length - 1} onClick={g.par ? undefined : () => go(`g/${g.id}`)} />;
@@ -159,7 +163,7 @@ export function Amigo({ uid }) {
           })}
         </Section>
       )}
-      {a.ars !== 0 && <Btn kind="ghost" icon={I.plus} onClick={() => go(`nuevo-gasto?a=${uid}`)} style={{ minHeight: 44, fontSize: 15 }}>Agregar un gasto con {n1}</Btn>}
+      {sal !== 0 && <Btn kind="ghost" icon={I.plus} onClick={() => go(`nuevo-gasto?a=${uid}`)} style={{ minHeight: 44, fontSize: 15 }}>Agregar un gasto con {n1}</Btn>}
       {st.yo.admin && <button type="button" id="recuperar" onClick={recuperar} style={{ alignSelf: "center", border: 0, background: "transparent", color: T.muted, font: "inherit", fontSize: 13, fontWeight: 600, padding: 8, cursor: "pointer" }}>¿{n1} perdió el acceso? Mandale un link para volver a entrar</button>}
     </>
   );
@@ -265,7 +269,7 @@ function GrupoGastos({ g, r }) {
             const last = i === d.l.length - 1;
             if (it.k === "p") {
               const p = it.x, txt = p.a === m.yo ? `${m.nombreReal(p.de)} te pagó` : p.de === m.yo ? `Le pagaste a ${m.nombreReal(p.a)}` : `${m.nombreReal(p.de)} le pagó a ${m.nombreReal(p.a)}`;
-              return <Row key={p.id} ic={<Tile d={I.cash} />} title={txt} sub={cap(p.metodo) + (p.original ? ` · ${plata(p.original.monto, p.original.moneda)}` : "")} val={plata(p.monto, g.moneda)} kind="muted" last={last} op={0.85} />;
+              return <Row key={p.id} ic={<Tile d={I.cash} />} title={txt} sub={cap(p.metodo) + (p.original && m.pagos.filter((q) => q.lote === p.lote).length === 1 ? ` · ${plata(p.original.monto, p.original.moneda)}` : "")} val={plata(p.monto, g.moneda)} kind="muted" last={last} op={0.85} />;
             }
             const x = it.x, pt = parteTxt(V.miParte(x, m.yo), g.moneda);
             const quien = x.pagos.length > 1 ? `Pagaron ${lista(x.pagos.map((p) => m.nombreReal(p.userId)))}` : x.pagos[0].userId === m.yo ? "Pagaste vos" : `Pagó ${m.nombreReal(x.pagos[0].userId)}`;

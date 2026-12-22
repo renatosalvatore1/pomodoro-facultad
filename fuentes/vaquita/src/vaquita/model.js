@@ -29,13 +29,13 @@ export function modelo(st) {
     const s = amigosSaldo[u] || { total: {}, porGrupo: {} };
     const comunes = grupos.filter((g) => !g.par && activos(g).includes(u) && activos(g).includes(yo));
     const par = grupos.find((g) => g.par && g.miembros.some((m) => m.userId === u));
-    return { id: u, nombre: nombreReal(u), total: s.total, ars: s.total.ARS || 0, porGrupo: s.porGrupo, comunes, par };
+    return { id: u, nombre: nombreReal(u), total: s.total, ars: s.total.ARS || 0, saldo: V.porMoneda(s.total), porGrupo: s.porGrupo, comunes, par };
   }).sort((a, b) => Math.abs(b.ars) - Math.abs(a.ars) || a.nombre.localeCompare(b.nombre));
   const tot = amigos.map((a) => a.ars);
   const totales = { teDeben: tot.filter((x) => x > 0).reduce((a, b) => a + b, 0), debes: -tot.filter((x) => x < 0).reduce((a, b) => a + b, 0) };
   totales.neto = totales.teDeben - totales.debes;
   const otras = {};
-  amigos.forEach((a) => Object.entries(a.total).forEach(([m, v]) => { if (m !== "ARS" && v) otras[m] = (otras[m] || 0) + v; }));
+  amigos.forEach((a) => Object.entries(a.total).forEach(([m, v]) => { if (m !== "ARS" && v) { const o = (otras[m] = otras[m] || { teDeben: 0, debes: 0 }); if (v > 0) o.teDeben += v; else o.debes -= v; } }));
   // Actividad
   const OCULTOS = new Set(["grupo", "perfil"]);
   const eventos = st.eventos.filter((e) => !OCULTOS.has(e.tipo) && gById[e.groupId]);

@@ -309,14 +309,14 @@ export function leerCot(t) {
   let x = String(t || "").trim().replace(/\s/g, "");
   if (!x) return 0;
   if (x.includes(",")) x = x.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, "");
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, "");
   const v = parseFloat(x);
   return isFinite(v) && v > 0 ? v : 0;
 }
 const claveCot = (de, a) => `vaquita-cot-${de}-${a}`;
 const cotGuardada = (de, a) => { try { return localStorage.getItem(claveCot(de, a)) || ""; } catch (e) { return ""; } };
 const guardarCot = (de, a, v) => { try { localStorage.setItem(claveCot(de, a), v); } catch (e) { /* noop */ } };
-const cotDe = (v) => String(Math.round(v * 10000) / 10000).replace(".", ",");
+const cotDe = V.numCot;
 // Símbolo grande tocable + hoja para elegir moneda
 function SimboloMoneda({ moneda, base, onElegir, gris }) {
   const { T } = useApp();
@@ -735,21 +735,21 @@ export function Instalar() {
 }
 
 /* ---- 18 · Registrar pago ---- */
-export function Pagar({ u, de, gid, montoSug }) {
+export function Pagar({ u, de, gid, montoSug, mon }) {
   const { T, m, st, api, go, back } = useApp();
   const a = m.amigos.find((x) => x.id === u);
   const g = gid ? m.gById[gid] : null;
   const para = de === m.yo ? u : m.yo;
   const otroN = m.nombreReal(u), n1 = otroN.split(" ")[0];
-  // Lo que hay entre los dos: en un grupo puntual, o sumando todos los grupos en pesos
+  const base = g ? g.moneda : V.MONEDAS.includes(mon) ? mon : "ARS";
+  // Lo que hay entre los dos: en un grupo puntual, o sumando todos los grupos de la misma moneda
   const porGrupo = useMemo(() => {
     if (!a) return {};
-    const pg = g ? { [g.id]: a.porGrupo[g.id] || 0 } : Object.fromEntries(Object.entries(a.porGrupo).filter(([k]) => (m.gById[k] || {}).moneda === "ARS"));
+    const pg = g ? { [g.id]: a.porGrupo[g.id] || 0 } : Object.fromEntries(Object.entries(a.porGrupo).filter(([k]) => (m.gById[k] || {}).moneda === base));
     return pg;
-  }, [a, g]);
+  }, [a, g, base]);
   const neto = Object.values(porGrupo).reduce((s, x) => s + x, 0); // + = me debe
   const deuda = de === m.yo ? Math.max(0, -neto) : Math.max(0, neto);
-  const base = g ? g.moneda : "ARS";
   const [carga, setCarga] = useState(base);
   const [cotTxt, setCotTxt] = useState("");
   const [tocado, setTocado] = useState(false);
@@ -789,7 +789,7 @@ export function Pagar({ u, de, gid, montoSug }) {
     if (ajena) guardarCot(carga, base, cotTxt);
     const r = await api("pagar", { pagos, metodo, fecha: hoyIso(), original });
     setBusy(false);
-    if (r) go("pago-ok", { replace: true, estado: { lote: r.lote, u, de, monto: m2, original, metodo, antes, grupos: pagos.map((p) => p.groupId), desde: gid ? `g/${gid}/saldos` : `a/${u}` } });
+    if (r) go("pago-ok", { replace: true, estado: { lote: r.lote, u, de, moneda: base, monto: m2, original, metodo, antes, grupos: pagos.map((p) => p.groupId), desde: gid ? `g/${gid}/saldos` : `a/${u}` } });
   };
   return (
     <>
@@ -843,8 +843,8 @@ export function PagoOk({ e }) {
   const g1 = e.desde.startsWith("g/") ? m.gById[e.desde.split("/")[1]] : null;
   const volver = g1 ? `Volver a ${g1.nombre}` : `Volver a ${n1}`;
   const deshacer = async () => { const r = await api("pagoDeshacer", { lote: e.lote }); if (r) { setDeshecho(true); toast("Deshiciste el pago."); go(e.desde, { replace: true }); } };
-  const cuanto = e.original ? `${plata(e.original.monto, e.original.moneda)} (${plata(e.monto)})` : plata(e.monto);
-  const lbl = (v) => (v > 0 ? `te debía ${plata(v)}` : v < 0 ? `debías ${plata(-v)}` : "a mano");
+  const cuanto = e.original ? `${plata(e.original.monto, e.original.moneda)} (${plata(e.monto, e.moneda)})` : plata(e.monto, e.moneda);
+  const lbl = (v) => (v > 0 ? `te debía ${plata(v, e.moneda)}` : v < 0 ? `debías ${plata(-v, e.moneda)}` : "a mano");
   return (
     <>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16, minHeight: "calc(100vh - 260px)" }}>
